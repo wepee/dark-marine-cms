@@ -1,0 +1,196 @@
+{
+  "updateRate": 0.03,
+  "metrics": [
+    {
+      "id": "engine.rpm",
+      "category": "propulsion",
+      "label": "Engine RPM",
+      "unit": "rpm",
+      "nominal": { "min": 600, "max": 2800 },
+      "warning": { "min": 400, "max": 3200 },
+      "critical": { "min": 0, "max": 3600 },
+      "driver": {
+        "type": "speed-proportional",
+        "baseRatio": 0.45,
+        "speedRatio": 0.55,
+        "refSpeed": 18,
+        "noise": 0.015
+      },
+      "comment": "Diesel marin: ~700 RPM idle, ~1800 RPM croisière, ~2600 RPM pleine charge"
+    },
+    {
+      "id": "engine.temp",
+      "category": "propulsion",
+      "label": "Engine Temperature",
+      "unit": "°C",
+      "nominal": { "min": 65, "max": 95 },
+      "warning": { "min": 55, "max": 102 },
+      "critical": { "min": 40, "max": 115 },
+      "driver": {
+        "type": "speed-proportional",
+        "baseRatio": 0.82,
+        "speedRatio": 0.18,
+        "refSpeed": 18,
+        "noise": 0.01
+      },
+      "correlations": [
+        { "sourceMetric": "engine.rpm", "factor": 0.001, "description": "Higher RPM increases temperature" }
+      ],
+      "comment": "Diesel marin: ~66°C idle, ~80°C croisière, ~90°C pleine charge. Warning >102°C, critique >115°C"
+    },
+    {
+      "id": "fuel.level",
+      "category": "propulsion",
+      "label": "Fuel Level",
+      "unit": "%",
+      "nominal": { "min": 25, "max": 100 },
+      "warning": { "min": 12, "max": 100 },
+      "critical": { "min": 5, "max": 100 },
+      "driver": {
+        "type": "decay",
+        "ratePerSecond": 0.006,
+        "speedMultiplier": 2.0,
+        "refSpeed": 18,
+        "startValue": 94,
+        "noise": 0.0005
+      },
+      "comment": "USV ~200L tank, conso ~8L/h idle, ~25L/h pleine charge. ~15min démo = ~5% à 10kn"
+    },
+    {
+      "id": "battery.level",
+      "category": "electrical",
+      "label": "Battery Level",
+      "unit": "%",
+      "nominal": { "min": 40, "max": 100 },
+      "warning": { "min": 20, "max": 100 },
+      "critical": { "min": 10, "max": 100 },
+      "driver": {
+        "type": "decay",
+        "ratePerSecond": 0.002,
+        "speedMultiplier": 1.2,
+        "refSpeed": 18,
+        "startValue": 97,
+        "noise": 0.0005
+      },
+      "comment": "Batterie auxiliaire 48V, décharge lente ~2%/h avec alternateur en marche"
+    },
+    {
+      "id": "generator.output",
+      "category": "electrical",
+      "label": "Generator Output",
+      "unit": "kW",
+      "nominal": { "min": 15, "max": 28 },
+      "warning": { "min": 10, "max": 32 },
+      "critical": { "min": 3, "max": 35 },
+      "driver": {
+        "type": "speed-proportional",
+        "baseRatio": 0.55,
+        "speedRatio": 0.45,
+        "refSpeed": 18,
+        "noise": 0.02
+      },
+      "correlations": [
+        { "sourceMetric": "engine.rpm", "factor": 0.001, "description": "Generator output coupled to engine RPM" }
+      ],
+      "comment": "Alternateur 30kW max, ~12kW idle, ~22kW croisière"
+    },
+    {
+      "id": "gps.accuracy",
+      "category": "navigation",
+      "label": "GPS Accuracy",
+      "unit": "m",
+      "nominal": { "min": 0.5, "max": 2.5 },
+      "warning": { "min": 0, "max": 5 },
+      "critical": { "min": 0, "max": 12 },
+      "driver": {
+        "type": "noise",
+        "center": 1.2,
+        "noise": 0.25
+      },
+      "comment": "GPS L1/L2 militaire, précision ~1-2m nominal"
+    },
+    {
+      "id": "heading.drift",
+      "category": "navigation",
+      "label": "Heading Drift",
+      "unit": "°",
+      "nominal": { "min": -0.5, "max": 0.5 },
+      "warning": { "min": -2, "max": 2 },
+      "critical": { "min": -5, "max": 5 },
+      "driver": {
+        "type": "noise",
+        "center": 0,
+        "noise": 0.3
+      },
+      "comment": "Gyrocompas fibre optique, drift <0.5°/h nominal"
+    },
+    {
+      "id": "radar.range",
+      "category": "sensors",
+      "label": "Radar Range",
+      "unit": "nm",
+      "nominal": { "min": 12, "max": 16 },
+      "warning": { "min": 8, "max": 16 },
+      "critical": { "min": 4, "max": 16 },
+      "driver": {
+        "type": "constant",
+        "value": 14,
+        "noise": 0.01
+      },
+      "correlations": [
+        { "sourceMetric": "generator.output", "factor": 0.005, "description": "Radar range drops with low power" }
+      ],
+      "comment": "Radar bande X, portée 14nm nominal (~26km)"
+    },
+    {
+      "id": "sonar.range",
+      "category": "sensors",
+      "label": "Sonar Range",
+      "unit": "nm",
+      "nominal": { "min": 3, "max": 5 },
+      "warning": { "min": 2, "max": 5 },
+      "critical": { "min": 1, "max": 5 },
+      "driver": {
+        "type": "constant",
+        "value": 4,
+        "noise": 0.03
+      },
+      "comment": "Sonar hull-mounted, portée ~4nm (~7.4km) en conditions moyennes"
+    },
+    {
+      "id": "hull.stress",
+      "category": "hull",
+      "label": "Hull Stress",
+      "unit": "MPa",
+      "nominal": { "min": 10, "max": 80 },
+      "warning": { "min": 0, "max": 120 },
+      "critical": { "min": 0, "max": 180 },
+      "driver": {
+        "type": "speed-proportional",
+        "baseRatio": 0.25,
+        "speedRatio": 0.75,
+        "refSpeed": 18,
+        "noise": 0.03
+      },
+      "comment": "Composite/alu, stress proportionnel au carré de la vitesse. 45MPa idle, 80MPa pleine charge"
+    },
+    {
+      "id": "hull.temp",
+      "category": "hull",
+      "label": "Hull Temperature",
+      "unit": "°C",
+      "nominal": { "min": 20, "max": 40 },
+      "warning": { "min": 15, "max": 50 },
+      "critical": { "min": 10, "max": 65 },
+      "driver": {
+        "type": "noise",
+        "center": 32,
+        "noise": 0.015
+      },
+      "correlations": [
+        { "sourceMetric": "engine.temp", "factor": 0.005, "description": "Engine heat dissipates to hull via bulkhead" }
+      ],
+      "comment": "Golfe Persique ~30-35°C eau de surface, hull à ~32°C nominal"
+    }
+  ]
+}

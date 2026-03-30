@@ -1,0 +1,55 @@
+{
+  "formations": {
+    "line-abreast": {
+      "offsets": [
+        { "x": -300, "y": 0 },
+        { "x": 300, "y": 0 },
+        { "x": -600, "y": 0 },
+        { "x": 600, "y": 0 }
+      ],
+      "transitionSpeed": 0.02
+    },
+    "wedge": {
+      "offsets": [
+        { "x": -200, "y": -200 },
+        { "x": 200, "y": -200 },
+        { "x": -400, "y": -400 },
+        { "x": 400, "y": -400 }
+      ],
+      "transitionSpeed": 0.02
+    },
+    "diamond": {
+      "offsets": [
+        { "x": 0, "y": -300 },
+        { "x": -300, "y": -600 },
+        { "x": 300, "y": -600 },
+        { "x": 0, "y": -900 }
+      ],
+      "transitionSpeed": 0.02
+    },
+    "circle-patrol": {
+      "offsets": [
+        { "x": -250, "y": -250 },
+        { "x": 250, "y": -250 },
+        { "x": 250, "y": 250 },
+        { "x": -250, "y": 250 }
+      ],
+      "transitionSpeed": 0.02
+    }
+  },
+  "minSeparationMeters": 150,
+  "vesselDefaults": {
+    "maxSpeed": 40,
+    "rejoinSpeed": 38,
+    "loiterRadius": 0.0007,
+    "loiterAngularSpeed": 0.03,
+    "rtbSpeed": 10,
+    "rtbArrivalThreshold": 0.001
+  },
+  "vesselOverrides": {
+    "mothership": {
+      "maxSpeed": 28,
+      "rejoinSpeed": 25
+    }
+  }
+}

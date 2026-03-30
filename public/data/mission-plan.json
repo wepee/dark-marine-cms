@@ -1,0 +1,94 @@
+{
+  "id": "mission-trident-shield",
+  "name": "Operation Trident Shield",
+  "description": "Maritime security patrol of the Strait of Hormuz. Task group assembles at southern approach, transits northeast through the strait at high speed, secures the designated area, patrols for persistent surveillance, then returns to base.",
+  "area": {
+    "center": [26.5, 56.3],
+    "radiusKm": 35
+  },
+  "assignedVessels": ["mothership", "dm-01", "dm-02", "dm-03", "dm-04"],
+  "leaderId": "mothership",
+  "phases": [
+    {
+      "id": "phase-assembly",
+      "name": "Assembly",
+      "description": "Task group forms up at the southern rally point in line-abreast formation.",
+      "startTime": 0,
+      "endTime": 30,
+      "formation": "line-abreast",
+      "defaultSpeed": 18,
+      "waypoints": [
+        { "id": "wp-a1", "lat": 26.35, "lon": 56.15, "speed": 18, "label": "Rally Point" },
+        { "id": "wp-a2", "lat": 26.38, "lon": 56.18, "speed": 18, "label": "Form Up" },
+        { "id": "wp-a3", "lat": 26.41, "lon": 56.21, "speed": 18, "label": "Formation Check" }
+      ]
+    },
+    {
+      "id": "phase-transit",
+      "name": "High-Speed Transit",
+      "description": "Wedge formation, full speed transit through the strait toward the area of interest.",
+      "startTime": 30,
+      "endTime": 120,
+      "formation": "wedge",
+      "defaultSpeed": 26,
+      "waypoints": [
+        { "id": "wp-t1", "lat": 26.44, "lon": 56.24, "speed": 26, "label": "Transit Start" },
+        { "id": "wp-t2", "lat": 26.50, "lon": 56.30, "speed": 26, "label": "Mid-Channel" },
+        { "id": "wp-t3", "lat": 26.55, "lon": 56.35, "speed": 24, "label": "Approach AOI" }
+      ]
+    },
+    {
+      "id": "phase-secure",
+      "name": "Secure Area",
+      "description": "Diamond formation for maximum sensor coverage. Systematic sweep of the area of interest.",
+      "startTime": 120,
+      "endTime": 240,
+      "formation": "diamond",
+      "defaultSpeed": 22,
+      "waypoints": [
+        { "id": "wp-s1", "lat": 26.58, "lon": 56.37, "speed": 22, "label": "AOI Entry" },
+        { "id": "wp-s2", "lat": 26.61, "lon": 56.40, "speed": 20, "label": "Sweep North" },
+        { "id": "wp-s3", "lat": 26.59, "lon": 56.43, "speed": 18, "label": "Sweep East" },
+        { "id": "wp-s4", "lat": 26.56, "lon": 56.41, "speed": 20, "label": "Sweep South" }
+      ]
+    },
+    {
+      "id": "phase-patrol",
+      "name": "Persistent Patrol",
+      "description": "Circle-patrol pattern in the secured area for continuous surveillance coverage.",
+      "startTime": 240,
+      "endTime": 360,
+      "formation": "circle-patrol",
+      "defaultSpeed": 12,
+      "waypoints": [
+        { "id": "wp-p1", "lat": 26.60, "lon": 56.39, "speed": 12, "label": "Patrol North" },
+        { "id": "wp-p2", "lat": 26.58, "lon": 56.42, "speed": 12, "label": "Patrol East" },
+        { "id": "wp-p3", "lat": 26.56, "lon": 56.40, "speed": 12, "label": "Patrol South" },
+        { "id": "wp-p4", "lat": 26.58, "lon": 56.38, "speed": 12, "label": "Patrol West" }
+      ]
+    },
+    {
+      "id": "phase-rtb",
+      "name": "Return to Base",
+      "description": "Mission complete. Line-abreast formation, return to rally point at cruise speed.",
+      "startTime": 360,
+      "endTime": 480,
+      "formation": "line-abreast",
+      "defaultSpeed": 28,
+      "waypoints": [
+        { "id": "wp-r1", "lat": 26.55, "lon": 56.37, "speed": 28, "label": "Departure" },
+        { "id": "wp-r2", "lat": 26.48, "lon": 56.28, "speed": 28, "label": "Return Transit" },
+        { "id": "wp-r3", "lat": 26.40, "lon": 56.20, "speed": 20, "label": "Approach Base" },
+        { "id": "wp-r4", "lat": 26.36, "lon": 56.16, "speed": 12, "label": "Base" }
+      ]
+    }
+  ],
+  "events": [
+    { "time": 60, "type": "fault", "vesselId": "dm-03", "payload": { "metric": "engine.temp", "value": 98, "severity": "warning" } },
+    { "time": 150, "type": "comms-degraded", "vesselId": "dm-02", "payload": { "quality": 0.4, "reason": "Electromagnetic interference" } },
+    { "time": 190, "type": "fault", "vesselId": "dm-03", "payload": { "metric": "engine.rpm", "value": 0, "severity": "critical" } },
+    { "time": 280, "type": "comms-lost", "vesselId": "dm-04", "payload": { "quality": 0, "reason": "Signal blocked by terrain" } },
+    { "time": 330, "type": "comms-restored", "vesselId": "dm-04", "payload": { "quality": 1.0 } },
+    { "time": 350, "type": "comms-restored", "vesselId": "dm-02", "payload": { "quality": 1.0 } }
+  ]
+}
