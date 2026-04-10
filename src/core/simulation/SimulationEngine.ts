@@ -507,8 +507,8 @@ export class SimulationEngine {
   }
 
   private updateElevations(time: number) {
-    // Throttle: every 2 seconds of simulation time, non-blocking
-    if (time - this.lastElevationSample < 2 || this.elevationPending || !this.plan) return
+    // Throttle: every 5 seconds of simulation time, non-blocking
+    if (time - this.lastElevationSample < 5 || this.elevationPending || !this.plan) return
     if (!terrainService.isReady()) return
 
     this.lastElevationSample = time

@@ -59,7 +59,7 @@ export function ElevationLegend({ viewer }: ElevationLegendProps) {
     handler.setInputAction(
       (event: { endPosition: Cesium.Cartesian2 }) => {
         const now = Date.now();
-        if (now - lastMoveRef.current < 150) return;
+        if (now - lastMoveRef.current < 300) return;
         lastMoveRef.current = now;
 
         const ray = viewer.camera.getPickRay(event.endPosition);

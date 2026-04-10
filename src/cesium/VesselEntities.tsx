@@ -35,6 +35,7 @@ export function VesselEntities() {
         const position = Cesium.Cartesian3.fromDegrees(
           vessel.position.lon,
           vessel.position.lat,
+          0, // sea-level — elevation data is read from store, not clamped per-frame
         );
 
         return (
@@ -44,7 +45,6 @@ export function VesselEntities() {
               color={color}
               outlineColor={isSelected ? GLOW_GREEN : undefined}
               outlineWidth={isSelected ? 6 : 0}
-              heightReference={Cesium.HeightReference.CLAMP_TO_GROUND}
               disableDepthTestDistance={Number.POSITIVE_INFINITY}
             />
             <LabelGraphics

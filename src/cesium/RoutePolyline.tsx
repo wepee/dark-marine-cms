@@ -27,7 +27,7 @@ export function RoutePolyline() {
           positions={routePositions}
           width={2}
           material={ROUTE_COLOR}
-          clampToGround={true}
+          clampToGround={false}
         />
       </Entity>
 

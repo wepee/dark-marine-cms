@@ -55,7 +55,7 @@ export function WizardOverlay() {
               color: Cesium.Color.WHITE.withAlpha(0.3),
               dashLength: 8,
             })}
-            clampToGround={true}
+            clampToGround={false}
           />
         </Entity>
       ))}
@@ -77,7 +77,7 @@ export function WizardOverlay() {
                   positions={positions}
                   width={isActive ? 3 : 1.5}
                   material={lineColor}
-                  clampToGround={true}
+                  clampToGround={false}
                 />
               </Entity>
             )}

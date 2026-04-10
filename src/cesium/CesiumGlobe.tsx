@@ -45,8 +45,15 @@ async function setupDarkScene(viewer: Cesium.Viewer) {
     scene.globe.enableLighting = false;
     scene.globe.oceanNormalMapUrl = Cesium.buildModuleUrl('Assets/Textures/waterNormalsSmall.jpg');
     scene.globe.showWaterEffect = true;
-    // Lower terrain detail for performance (default is 2, higher = less detail)
-    scene.globe.maximumScreenSpaceError = 8;
+
+    // ── Performance tuning ──
+    // Higher value = less terrain detail = fewer tile requests (default 2, aggressive)
+    scene.globe.maximumScreenSpaceError = 16;
+    // Don't preload tiles outside the viewport
+    scene.globe.preloadSiblings = false;
+    scene.globe.preloadAncestors = false;
+    // Cap tile cache to avoid memory bloat
+    scene.globe.tileCacheSize = 200;
 
   } catch (e) {
     console.warn('Terrain loading failed (no Cesium Ion token?):', e);
@@ -190,6 +197,7 @@ export function CesiumGlobe() {
         fullscreenButton={false}
         selectionIndicator={false}
         infoBox={false}
+        targetFrameRate={30}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
       >
         <VesselEntities />
