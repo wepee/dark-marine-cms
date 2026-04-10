@@ -1,6 +1,7 @@
 import { useMissionStore, type WizardStep, type DraftEvent } from '../../core/store/missionStore';
 import { useUIStore } from '../../core/store/uiStore';
 import { simulationEngine } from '../../core/simulation/SimulationEngine';
+import { RouteElevationProfile } from './RouteElevationProfile';
 import type { FormationType } from '../../core/types';
 
 const STEPS: WizardStep[] = ['identity', 'vessels', 'phases', 'events', 'review'];
@@ -9,8 +10,8 @@ const STEP_LABELS: Record<WizardStep, string> = {
 };
 
 const FORMATIONS: { value: FormationType; label: string }[] = [
-  { value: 'line-abreast', label: 'Line Abreast' },
-  { value: 'wedge', label: 'Wedge' },
+  { value: 'duck', label: 'Duck (Chevron)' },
+  { value: 'echelon', label: 'Echelon' },
   { value: 'diamond', label: 'Diamond' },
   { value: 'circle-patrol', label: 'Circle Patrol' },
 ];
@@ -269,14 +270,27 @@ function StepPhases() {
               <div className="text-[10px] text-[var(--text-muted)] italic">{isActive ? 'Click on the globe to add waypoints...' : 'No waypoints'}</div>
             ) : (
               <div className="flex flex-col gap-1">
-                {phase.waypoints.map((wp, wi) => (
-                  <div key={wp.id} className="flex items-center gap-2 text-[10px]">
-                    <span className="text-[var(--text-dim)] w-5">{wi + 1}.</span>
-                    <span className="text-[var(--text-secondary)] flex-1">{coord(wp.lat, wp.lon)}</span>
-                    <span className="text-[var(--text-muted)]">{wp.speed}kn</span>
-                    <button onClick={(e) => { e.stopPropagation(); removeWaypoint(pi, wi); }} className="text-[var(--text-dim)] hover:text-[var(--critical)] cursor-pointer">✕</button>
-                  </div>
-                ))}
+                {phase.waypoints.map((wp, wi) => {
+                  const elev = wp.elevation;
+                  const isShallow = elev !== undefined && elev > -5 && elev < 0;
+                  const elevColor = elev === undefined ? 'var(--text-muted)'
+                    : isShallow ? 'var(--warning)'
+                    : elev <= 0 ? 'var(--info)'
+                    : 'var(--accent)';
+                  return (
+                    <div key={wp.id} className="flex items-center gap-2 text-[10px]">
+                      <span className="text-[var(--text-dim)] w-5">{wi + 1}.</span>
+                      <span className="text-[var(--text-secondary)] flex-1">{coord(wp.lat, wp.lon)}</span>
+                      {elev !== undefined && (
+                        <span className="font-bold" style={{ color: elevColor }} title={isShallow ? 'Shallow water warning' : undefined}>
+                          {Math.round(elev)}m
+                        </span>
+                      )}
+                      <span className="text-[var(--text-muted)]">{wp.speed}kn</span>
+                      <button onClick={(e) => { e.stopPropagation(); removeWaypoint(pi, wi); }} className="text-[var(--text-dim)] hover:text-[var(--critical)] cursor-pointer">✕</button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -413,6 +427,9 @@ function StepReview() {
           </div>
         ))}
       </>}
+
+      {/* Route elevation profile */}
+      <RouteElevationProfile />
     </div>
   );
 }

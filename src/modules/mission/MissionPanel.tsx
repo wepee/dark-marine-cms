@@ -2,8 +2,8 @@ import { useMissionStore } from '../../core/store/missionStore';
 import { useUIStore } from '../../core/store/uiStore';
 
 const FORMATION_BADGES: Record<string, string> = {
-  'line-abreast': 'LINE',
-  wedge: 'WEDGE',
+  duck: 'DUCK',
+  echelon: 'ECHL',
   diamond: 'DIAM',
   'circle-patrol': 'CIRC',
 };
@@ -105,13 +105,26 @@ export function MissionPanel() {
                       >
                         {phase.name}
                       </div>
-                      <div className="flex items-center gap-2 mt-1.5">
+                      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                         <span className="px-2 py-0.5 rounded text-xs bg-[var(--bg-card)] text-[var(--text-dim)] tracking-wider uppercase">
                           {FORMATION_BADGES[phase.formation] ?? phase.formation}
                         </span>
                         <span className="text-xs text-[var(--text-muted)]">
                           {phase.waypoints.length} WPT
                         </span>
+                        {(() => {
+                          const elevs = phase.waypoints
+                            .map((wp) => wp.elevation)
+                            .filter((e): e is number => e !== undefined);
+                          if (elevs.length === 0) return null;
+                          const min = Math.round(Math.min(...elevs));
+                          const max = Math.round(Math.max(...elevs));
+                          return (
+                            <span className="text-[10px] text-[var(--info)] font-mono">
+                              {min === max ? `${min}m` : `${min}m / ${max}m`}
+                            </span>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>

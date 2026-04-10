@@ -79,17 +79,27 @@ function VesselDetailView({ vesselId }: { vesselId: string }) {
       </button>
 
       {/* Vessel header */}
-      <div className="px-6 pb-4 flex items-center gap-3">
-        <span
-          className="block w-3 h-3 rounded-full"
-          style={{ backgroundColor: COMM_COLORS[vessel.commStatus] }}
-        />
-        <span className="text-base text-[var(--text-primary)] font-bold tracking-wider">
-          {getVesselDisplayName(vesselId)}
-        </span>
-        <span className="px-2 py-1 rounded text-xs bg-[var(--bg-card)] text-[var(--text-dim)] border border-[var(--border)] tracking-wider uppercase">
-          {vessel.id === 'mothership' ? 'MANNED' : 'USV'}
-        </span>
+      <div className="px-6 pb-4">
+        <div className="flex items-center gap-3">
+          <span
+            className="block w-3 h-3 rounded-full"
+            style={{ backgroundColor: COMM_COLORS[vessel.commStatus] }}
+          />
+          <span className="text-base text-[var(--text-primary)] font-bold tracking-wider">
+            {getVesselDisplayName(vesselId)}
+          </span>
+          <span className="px-2 py-1 rounded text-xs bg-[var(--bg-card)] text-[var(--text-dim)] border border-[var(--border)] tracking-wider uppercase">
+            {vessel.id === 'mothership' ? 'MANNED' : 'USV'}
+          </span>
+        </div>
+        {vessel.position.elevation !== undefined && (
+          <div className="mt-1.5 text-[10px] tracking-wider text-[var(--info)] font-mono px-1">
+            DEPTH: {Math.abs(Math.round(vessel.position.elevation))}m
+            {vessel.position.elevation > -5 && vessel.position.elevation < 0 && (
+              <span className="ml-2 text-[var(--warning)]">SHALLOW</span>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 pb-4 flex flex-col gap-5">

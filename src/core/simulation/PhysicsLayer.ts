@@ -24,7 +24,7 @@ const METERS_TO_DEG_LAT = 1 / 111320;
 const metersToDegreesLon = (lat: number) => 1 / (111320 * Math.cos((lat * Math.PI) / 180));
 
 export function getFormation(config: VesselPhysicsConfig, name: string): FormationConfig {
-  return config.formations[name] ?? config.formations['line-abreast'] ?? { offsets: [], transitionSpeed: 0.04 };
+  return config.formations[name] ?? config.formations['duck'] ?? { offsets: [], transitionSpeed: 0.04 };
 }
 
 export function getVesselParam<K extends keyof VesselPhysicsConfig['vesselDefaults']>(
@@ -39,9 +39,14 @@ export function computeFormationPosition(
   leaderLat: number, leaderLon: number, leaderHeading: number,
   offset: { x: number; y: number },
 ): { lat: number; lon: number } {
+  // Naval heading: clockwise from north
+  // Offset convention: x = starboard (right), y = forward (ahead)
+  // Rotation: heading 0 = north, heading 90 = east
   const headingRad = (leaderHeading * Math.PI) / 180;
-  const rotX = offset.x * Math.cos(headingRad) - offset.y * Math.sin(headingRad);
-  const rotY = offset.x * Math.sin(headingRad) + offset.y * Math.cos(headingRad);
+  // East component (lon) = x*cos(h) + y*sin(h)
+  // North component (lat) = -x*sin(h) + y*cos(h)
+  const rotX = offset.x * Math.cos(headingRad) + offset.y * Math.sin(headingRad);
+  const rotY = -offset.x * Math.sin(headingRad) + offset.y * Math.cos(headingRad);
   return {
     lat: leaderLat + rotY * METERS_TO_DEG_LAT,
     lon: leaderLon + rotX * metersToDegreesLon(leaderLat),

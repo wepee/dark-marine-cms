@@ -8,7 +8,6 @@ interface DiagnosticsStore {
   // Actions
   updateReading: (vesselId: string, metricId: string, value: number, status: "nominal" | "warning" | "critical", time: number) => void;
   addAlert: (alert: Alert) => void;
-  acknowledgeAlert: (alertId: string) => void;
   initDiagnostics: (vesselIds: string[], metrics: DiagnosticMetricDef[]) => void;
 }
 
@@ -58,22 +57,6 @@ export const useDiagnosticsStore = create<DiagnosticsStore>()((set) => ({
           },
         },
       };
-    }),
-
-  acknowledgeAlert: (alertId) =>
-    set((prev) => {
-      const updated = { ...prev.vesselDiagnostics };
-      for (const [vesselId, diag] of Object.entries(updated)) {
-        const alertIndex = diag.alerts.findIndex((a) => a.id === alertId);
-        if (alertIndex !== -1) {
-          const updatedAlerts = diag.alerts.map((a) =>
-            a.id === alertId ? { ...a, acknowledged: true } : a,
-          );
-          updated[vesselId] = { ...diag, alerts: updatedAlerts };
-          break;
-        }
-      }
-      return { vesselDiagnostics: updated };
     }),
 
   initDiagnostics: (vesselIds, metrics) =>

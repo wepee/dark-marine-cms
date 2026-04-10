@@ -14,6 +14,9 @@ import { useMissionStore } from '../core/store/missionStore';
  * using lookAt from the very start (after the fly completes)
  * and never touching heading/pitch/range ourselves.
  */
+/** Shared ref so keyboard shortcuts can access the active controller */
+export let activeCameraController: CameraController | null = null;
+
 export class CameraController {
   private viewer: Cesium.Viewer;
   private animId: number | null = null;
@@ -25,6 +28,7 @@ export class CameraController {
 
   constructor(viewer: Cesium.Viewer) {
     this.viewer = viewer;
+    activeCameraController = this;
   }
 
   /** Slow globe spin for selector screen */
@@ -68,7 +72,7 @@ export class CameraController {
     this.viewer.camera.flyToBoundingSphere(
       new Cesium.BoundingSphere(target, 100),
       {
-        offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-50), 40000),
+        offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-50), 7000),
         duration: 3.5,
         easingFunction: Cesium.EasingFunction.CUBIC_IN_OUT,
         complete: () => this.beginTracking(),
@@ -92,6 +96,20 @@ export class CameraController {
     this.beginTracking();
   }
 
+  /** Adjust camera pitch by delta radians (negative = more oblique, positive = more top-down) */
+  adjustPitch(deltaRad: number) {
+    if (this.mode !== 'track' || !this.running) return;
+    const cam = this.viewer.camera;
+    const range = Cesium.Cartesian3.magnitude(cam.position);
+    const newPitch = Cesium.Math.clamp(
+      cam.pitch + deltaRad,
+      Cesium.Math.toRadians(-90), // straight down
+      Cesium.Math.toRadians(-5),  // nearly horizontal
+    );
+    const center = Cesium.Cartesian3.fromDegrees(this.cx, this.cy);
+    cam.lookAt(center, new Cesium.HeadingPitchRange(cam.heading, newPitch, range));
+  }
+
   /** Unlock camera for free movement */
   unlock() {
     this.stop();
@@ -100,6 +118,7 @@ export class CameraController {
 
   destroy() {
     this.unlock();
+    if (activeCameraController === this) activeCameraController = null;
   }
 
   // ── Private ──

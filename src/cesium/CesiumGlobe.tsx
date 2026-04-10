@@ -11,10 +11,13 @@ import { RoutePolyline } from './RoutePolyline';
 import { WizardOverlay } from './WizardOverlay';
 import { ZoneLayer } from './ZoneLayer';
 import { ScaleBar } from '../modules/ui/ScaleBar';
+import { ElevationLegend } from '../modules/ui/ElevationLegend';
+import { terrainService } from './terrainService';
 
 Cesium.Ion.defaultAccessToken = import.meta.env.VITE_CESIUM_TOKEN ?? '';
 
-function setupDarkScene(scene: Cesium.Scene) {
+async function setupDarkScene(viewer: Cesium.Viewer) {
+  const scene = viewer.scene;
   if (scene.skyBox) scene.skyBox.show = false;
   scene.backgroundColor = Cesium.Color.fromCssColorString('#0a0f0a');
   scene.globe.baseColor = Cesium.Color.fromCssColorString('#0d140d');
@@ -22,6 +25,31 @@ function setupDarkScene(scene: Cesium.Scene) {
   if (scene.moon) scene.moon.show = false;
   if (scene.skyAtmosphere) scene.skyAtmosphere.show = false;
   scene.fog.enabled = false;
+
+  // Enable 3D terrain (coastlines, islands — important for naval context)
+  try {
+    const terrain = Cesium.Terrain.fromWorldTerrain({
+      requestWaterMask: true,  // water surface rendering
+      requestVertexNormals: true,  // better lighting on terrain
+    });
+    scene.setTerrain(terrain);
+    // Register terrain provider for elevation sampling
+    const removeListener = scene.globe.terrainProviderChanged.addEventListener(() => {
+      const tp = scene.globe.terrainProvider;
+      if (tp) {
+        terrainService.setProvider(tp);
+        removeListener();
+      }
+    });
+    scene.globe.enableLighting = false;
+    scene.globe.oceanNormalMapUrl = Cesium.buildModuleUrl('Assets/Textures/waterNormalsSmall.jpg');
+    scene.globe.showWaterEffect = true;
+    // Lower terrain detail for performance (default is 2, higher = less detail)
+    scene.globe.maximumScreenSpaceError = 8;
+
+  } catch (e) {
+    console.warn('Terrain loading failed (no Cesium Ion token?):', e);
+  }
 }
 
 export function CesiumGlobe() {
@@ -41,7 +69,7 @@ export function CesiumGlobe() {
   // 1. Scene setup + create controller
   useEffect(() => {
     if (!viewer || viewer.isDestroyed()) return;
-    setupDarkScene(viewer.scene);
+    setupDarkScene(viewer);
 
     const ctrl = new CameraController(viewer);
     cameraCtrl.current = ctrl;
@@ -114,9 +142,18 @@ export function CesiumGlobe() {
           const lon = Cesium.Math.toDegrees(carto.longitude);
 
           if (missionState.wizardStep === 'phases') {
-            // Add waypoint to active phase
+            // Add waypoint to active phase with initial terrain elevation
             const activePhase = missionState.wizardDraft.phases[missionState.wizardDraft.activePhaseIndex];
-            missionState.addWaypoint({ lat, lon, speed: activePhase?.defaultSpeed ?? 10 });
+            const elevation = carto.height !== undefined ? Math.round(carto.height * 10) / 10 : undefined;
+            missionState.addWaypoint({ lat, lon, speed: activePhase?.defaultSpeed ?? 10, elevation });
+            // Refine with precise terrain sampling
+            const phaseIdx = missionState.wizardDraft.activePhaseIndex;
+            const wpIdx = activePhase ? activePhase.waypoints.length : 0; // new wp will be at this index
+            terrainService.sampleElevation(lat, lon).then((precise) => {
+              if (precise !== null) {
+                useMissionStore.getState().setWaypointElevation(phaseIdx, wpIdx, precise);
+              }
+            });
           }
           return;
         }
@@ -160,6 +197,7 @@ export function CesiumGlobe() {
         <ZoneLayer />
       </Viewer>
       <ScaleBar viewer={viewer} />
+      <ElevationLegend viewer={viewer} />
     </>
   );
 }

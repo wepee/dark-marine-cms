@@ -1,7 +1,7 @@
 // Runtime vessel state (used by stores)
 export interface VesselState {
   id: string;
-  position: { lat: number; lon: number };
+  position: { lat: number; lon: number; elevation?: number };
   heading: number; // degrees
   speed: number; // knots
   mission: "formation" | "rtb" | "loiter" | "independent";
@@ -12,8 +12,8 @@ export interface VesselState {
 
 // Mission types
 export type FormationType =
-  | "line-abreast"
-  | "wedge"
+  | "duck"
+  | "echelon"
   | "diamond"
   | "circle-patrol";
 
@@ -21,6 +21,14 @@ export interface Waypoint {
   lat: number;
   lon: number;
   speed: number; // knots
+  elevation?: number; // meters (negative = underwater)
+}
+
+export interface ElevationSample {
+  lat: number;
+  lon: number;
+  elevation: number; // meters (negative = underwater)
+  distance: number; // meters from route start
 }
 
 export interface MissionPhase {
@@ -88,6 +96,3 @@ export interface ScriptedEvent {
 // Simulation
 export type PlaybackState = "stopped" | "playing" | "paused";
 export type PlaybackSpeed = 1 | 2 | 4 | 10 | 30;
-
-// Camera
-export type CameraPreset = "overview" | "follow" | "chase" | "tactical";

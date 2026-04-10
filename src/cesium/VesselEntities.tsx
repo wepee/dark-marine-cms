@@ -44,6 +44,7 @@ export function VesselEntities() {
               color={color}
               outlineColor={isSelected ? GLOW_GREEN : undefined}
               outlineWidth={isSelected ? 6 : 0}
+              heightReference={Cesium.HeightReference.CLAMP_TO_GROUND}
               disableDepthTestDistance={Number.POSITIVE_INFINITY}
             />
             <LabelGraphics

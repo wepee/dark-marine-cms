@@ -6,7 +6,7 @@ interface FleetStore {
   activeFormation: FormationType;
   // Actions
   setVesselState: (id: string, state: Partial<VesselState>) => void;
-  setAllPositions: (positions: Record<string, { lat: number; lon: number; heading: number; speed: number }>) => void;
+  setAllPositions: (positions: Record<string, { lat: number; lon: number; heading: number; speed: number; elevation?: number }>) => void;
   setFormation: (formation: FormationType) => void;
   setCommStatus: (id: string, status: "active" | "degraded" | "lost", quality: number) => void;
   initVessels: (vesselIds: string[]) => void;
@@ -14,7 +14,7 @@ interface FleetStore {
 
 export const useFleetStore = create<FleetStore>()((set) => ({
   vessels: {},
-  activeFormation: 'line-abreast',
+  activeFormation: 'duck',
 
   setVesselState: (id, state) =>
     set((prev) => ({
@@ -31,7 +31,7 @@ export const useFleetStore = create<FleetStore>()((set) => ({
         if (updated[id]) {
           updated[id] = {
             ...updated[id],
-            position: { lat: pos.lat, lon: pos.lon },
+            position: { lat: pos.lat, lon: pos.lon, elevation: pos.elevation ?? updated[id].position.elevation },
             heading: pos.heading,
             speed: pos.speed,
           };

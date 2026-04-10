@@ -2,8 +2,12 @@ import { useEffect } from 'react';
 import { useUIStore } from '../../core/store/uiStore';
 import { useFleetStore } from '../../core/store/fleetStore';
 import { useMissionStore } from '../../core/store/missionStore';
+import { useElevationStore } from '../../core/store/elevationStore';
 import { simulationEngine } from '../../core/simulation/SimulationEngine';
+import { activeCameraController } from '../../cesium/CameraController';
 import type { PlaybackSpeed } from '../../core/types';
+
+const PITCH_STEP = Math.PI / 36; // 5° per keypress
 
 const SPEEDS: PlaybackSpeed[] = [1, 2, 4, 10, 30];
 
@@ -143,6 +147,27 @@ export function useKeyboardShortcuts() {
         case 'KeyE': {
           e.preventDefault();
           useUIStore.getState().toggleLogPanel();
+          break;
+        }
+
+        // Toggle elevation legend + terrain coloring
+        case 'KeyB': {
+          e.preventDefault();
+          useElevationStore.getState().toggleLegend();
+          break;
+        }
+
+        // Camera pitch — more oblique (see terrain relief)
+        case 'PageUp': {
+          e.preventDefault();
+          activeCameraController?.adjustPitch(PITCH_STEP); // toward horizontal
+          break;
+        }
+
+        // Camera pitch — more top-down (tactical view)
+        case 'PageDown': {
+          e.preventDefault();
+          activeCameraController?.adjustPitch(-PITCH_STEP); // toward vertical
           break;
         }
       }

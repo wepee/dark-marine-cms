@@ -15,7 +15,7 @@
       "description": "Task group forms up at the southern rally point in line-abreast formation.",
       "startTime": 0,
       "endTime": 30,
-      "formation": "line-abreast",
+      "formation": "duck",
       "defaultSpeed": 18,
       "waypoints": [
         { "id": "wp-a1", "lat": 26.35, "lon": 56.15, "speed": 18, "label": "Rally Point" },
@@ -29,7 +29,7 @@
       "description": "Wedge formation, full speed transit through the strait toward the area of interest.",
       "startTime": 30,
       "endTime": 120,
-      "formation": "wedge",
+      "formation": "echelon",
       "defaultSpeed": 26,
       "waypoints": [
         { "id": "wp-t1", "lat": 26.44, "lon": 56.24, "speed": 26, "label": "Transit Start" },
@@ -73,7 +73,7 @@
       "description": "Mission complete. Line-abreast formation, return to rally point at cruise speed.",
       "startTime": 360,
       "endTime": 480,
-      "formation": "line-abreast",
+      "formation": "duck",
       "defaultSpeed": 28,
       "waypoints": [
         { "id": "wp-r1", "lat": 26.55, "lon": 56.37, "speed": 28, "label": "Departure" },

@@ -15,6 +15,7 @@ import {
   computeLoiterPosition,
   computeRtbStep,
 } from './PhysicsLayer'
+import { terrainService } from '../../cesium/terrainService'
 import {
   type DiagnosticsConfig,
   type MetricRule,
@@ -114,6 +115,9 @@ export class SimulationEngine {
   private diagRules: MetricRule[] = []
   // Decay tracking per vessel×metric
   private decayState = new Map<string, number>()
+  // Throttled elevation sampling
+  private lastElevationSample = 0
+  private elevationPending = false
 
   async init(plan: MissionPlan) {
     this.plan = plan
@@ -140,7 +144,7 @@ export class SimulationEngine {
     // Init stores
     const fleetStore = useFleetStore.getState()
     fleetStore.initVessels(plan.assignedVessels)
-    fleetStore.setFormation(plan.phases[0]?.formation ?? 'line-abreast')
+    fleetStore.setFormation(plan.phases[0]?.formation ?? 'duck')
 
     const diagStore = useDiagnosticsStore.getState()
     diagStore.initDiagnostics(plan.assignedVessels, this.diagRules.map(r => ({
@@ -180,7 +184,7 @@ export class SimulationEngine {
       const initHeading = secondWp
         ? Math.atan2(secondWp.lon - firstWp.lon, secondWp.lat - firstWp.lat) * 180 / Math.PI
         : 0
-      const formationCfg = getFormation(this.physics, plan.phases[0]?.formation ?? 'line-abreast')
+      const formationCfg = getFormation(this.physics, plan.phases[0]?.formation ?? 'duck')
       const startPositions: Record<string, { lat: number; lon: number; heading: number; speed: number }> = {}
       startPositions[plan.leaderId] = { lat: firstWp.lat, lon: firstWp.lon, heading: initHeading, speed: 0 }
       this.leaderPos = { lat: firstWp.lat, lon: firstWp.lon }
@@ -260,6 +264,7 @@ export class SimulationEngine {
       this.updatePositions(newTime)
       this.checkEvents(newTime)
       this.updateDiagnostics(newTime)
+      this.updateElevations(newTime)
     }
 
     this.rafId = requestAnimationFrame(this.tick)
@@ -499,6 +504,38 @@ export class SimulationEngine {
         }
       }
     }
+  }
+
+  private updateElevations(time: number) {
+    // Throttle: every 2 seconds of simulation time, non-blocking
+    if (time - this.lastElevationSample < 2 || this.elevationPending || !this.plan) return
+    if (!terrainService.isReady()) return
+
+    this.lastElevationSample = time
+    this.elevationPending = true
+
+    const fs = useFleetStore.getState()
+    const vesselIds = this.plan.assignedVessels
+    const positions = vesselIds.map((id) => {
+      const v = fs.vessels[id]
+      return v ? { lat: v.position.lat, lon: v.position.lon } : { lat: 0, lon: 0 }
+    })
+
+    terrainService.sampleElevations(positions).then((elevations) => {
+      this.elevationPending = false
+      const fs2 = useFleetStore.getState()
+      for (let i = 0; i < vesselIds.length; i++) {
+        const elev = elevations[i]
+        if (elev !== null) {
+          const vessel = fs2.vessels[vesselIds[i]]
+          if (vessel && vessel.position.elevation !== elev) {
+            fs2.setVesselState(vesselIds[i], {
+              position: { ...vessel.position, elevation: elev },
+            })
+          }
+        }
+      }
+    })
   }
 
   private getMissionDuration(): number {

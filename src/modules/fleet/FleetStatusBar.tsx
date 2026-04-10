@@ -142,6 +142,11 @@ export function FleetStatusBar() {
                 >
                   {COMM_LABELS[vessel.commStatus]}
                 </span>
+                {vessel.position.elevation !== undefined && (
+                  <span className="text-[10px] tracking-wider text-[var(--info)] font-mono">
+                    {Math.round(vessel.position.elevation)}m
+                  </span>
+                )}
               </div>
 
               {/* Mini metric bars — thicker */}

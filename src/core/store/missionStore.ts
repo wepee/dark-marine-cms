@@ -76,6 +76,7 @@ interface MissionStore {
   // Waypoint management (adds to active phase)
   addWaypoint: (wp: Waypoint) => void;
   removeWaypoint: (phaseIndex: number, wpIndex: number) => void;
+  setWaypointElevation: (phaseIndex: number, wpIndex: number, elevation: number) => void;
   // Event management
   addEvent: (event: DraftEvent) => void;
   removeEvent: (index: number) => void;
@@ -119,7 +120,7 @@ export const useMissionStore = create<MissionStore>()((set, get) => ({
           id: 'phase-1',
           name: 'Phase 1',
           description: '',
-          formation: 'wedge',
+          formation: 'duck',
           defaultSpeed: 25,
           durationSeconds: 180,
           waypoints: [],
@@ -157,7 +158,7 @@ export const useMissionStore = create<MissionStore>()((set, get) => ({
             id: `phase-${n}`,
             name: `Phase ${n}`,
             description: '',
-            formation: 'wedge',
+            formation: 'duck',
             defaultSpeed: 25,
             durationSeconds: 180,
             waypoints: [],
@@ -210,6 +211,18 @@ export const useMissionStore = create<MissionStore>()((set, get) => ({
       },
     })),
 
+  setWaypointElevation: (phaseIndex, wpIndex, elevation) =>
+    set((prev) => ({
+      wizardDraft: {
+        ...prev.wizardDraft,
+        phases: prev.wizardDraft.phases.map((p, i) =>
+          i === phaseIndex
+            ? { ...p, waypoints: p.waypoints.map((wp, wi) => wi === wpIndex ? { ...wp, elevation } : wp) }
+            : p
+        ),
+      },
+    })),
+
   addEvent: (event) =>
     set((prev) => ({
       wizardDraft: { ...prev.wizardDraft, events: [...prev.wizardDraft.events, event] },
@@ -253,7 +266,7 @@ export const useMissionStore = create<MissionStore>()((set, get) => ({
         name: dp.name,
         startTime,
         formation: dp.formation,
-        waypoints: dp.waypoints.map((wp) => ({ lat: wp.lat, lon: wp.lon, speed: wp.speed })),
+        waypoints: dp.waypoints.map((wp) => ({ lat: wp.lat, lon: wp.lon, speed: wp.speed, elevation: wp.elevation })),
       };
     });
 
