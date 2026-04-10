@@ -12,6 +12,7 @@ import { WizardOverlay } from './WizardOverlay';
 import { ZoneLayer } from './ZoneLayer';
 import { ScaleBar } from '../modules/ui/ScaleBar';
 import { ElevationLegend } from '../modules/ui/ElevationLegend';
+import { PitchControl } from '../modules/ui/PitchControl';
 import { terrainService } from './terrainService';
 
 Cesium.Ion.defaultAccessToken = import.meta.env.VITE_CESIUM_TOKEN ?? '';
@@ -198,6 +199,7 @@ export function CesiumGlobe() {
       </Viewer>
       <ScaleBar viewer={viewer} />
       <ElevationLegend viewer={viewer} />
+      <PitchControl />
     </>
   );
 }

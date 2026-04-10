@@ -2,19 +2,9 @@ import * as Cesium from 'cesium';
 import { useFleetStore } from '../core/store/fleetStore';
 import { useUIStore } from '../core/store/uiStore';
 import { useMissionStore } from '../core/store/missionStore';
+import { useElevationStore } from '../core/store/elevationStore';
 
-/**
- * Camera controller.
- *
- * Key insight: Cesium's lookAt + lookAtTransform system manages
- * heading/pitch/range internally. User scroll/drag just works.
- * We ONLY need to update the lookAt center point each frame.
- *
- * The only tricky transition is fly → lookAt. We solve it by
- * using lookAt from the very start (after the fly completes)
- * and never touching heading/pitch/range ourselves.
- */
-/** Shared ref so keyboard shortcuts can access the active controller */
+/** Shared ref so keyboard shortcuts and UI components can access the active controller */
 export let activeCameraController: CameraController | null = null;
 
 export class CameraController {
@@ -25,6 +15,9 @@ export class CameraController {
   // Smoothed lookAt center
   private cx = 0;
   private cy = 0;
+  // Persisted pitch — survives tracking restarts (vessel selection, etc.)
+  private userPitch = Cesium.Math.toRadians(-50);
+  private userRange = 7000;
 
   constructor(viewer: Cesium.Viewer) {
     this.viewer = viewer;
@@ -64,6 +57,8 @@ export class CameraController {
     }
     this.cx = lon;
     this.cy = lat;
+    this.userPitch = Cesium.Math.toRadians(-50);
+    this.userRange = 7000;
 
     // Must be in free camera mode to fly
     this.viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
@@ -72,7 +67,7 @@ export class CameraController {
     this.viewer.camera.flyToBoundingSphere(
       new Cesium.BoundingSphere(target, 100),
       {
-        offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-50), 7000),
+        offset: new Cesium.HeadingPitchRange(0, this.userPitch, this.userRange),
         duration: 3.5,
         easingFunction: Cesium.EasingFunction.CUBIC_IN_OUT,
         complete: () => this.beginTracking(),
@@ -83,12 +78,11 @@ export class CameraController {
 
   /** Switch to tracking a specific vessel (smooth, no zoom change) */
   trackVessel(lon: number, lat: number) {
-    // Just update the target — the tracking loop lerps to it
     this.cx = lon;
     this.cy = lat;
-    if (!this.running || this.mode !== 'track') {
-      this.beginTracking();
-    }
+    // If already tracking, just update center — DON'T restart tracking (preserves pitch/zoom)
+    if (this.running && this.mode === 'track') return;
+    this.beginTracking();
   }
 
   /** Resume tracking (public, for fleet track toggle) */
@@ -96,18 +90,42 @@ export class CameraController {
     this.beginTracking();
   }
 
-  /** Adjust camera pitch by delta radians (negative = more oblique, positive = more top-down) */
+  /** Adjust camera pitch by delta radians. Positive = toward horizontal, negative = toward vertical */
   adjustPitch(deltaRad: number) {
-    if (this.mode !== 'track' || !this.running) return;
-    const cam = this.viewer.camera;
-    const range = Cesium.Cartesian3.magnitude(cam.position);
-    const newPitch = Cesium.Math.clamp(
-      cam.pitch + deltaRad,
+    this.userPitch = Cesium.Math.clamp(
+      this.userPitch + deltaRad,
       Cesium.Math.toRadians(-90), // straight down
       Cesium.Math.toRadians(-5),  // nearly horizontal
     );
-    const center = Cesium.Cartesian3.fromDegrees(this.cx, this.cy);
-    cam.lookAt(center, new Cesium.HeadingPitchRange(cam.heading, newPitch, range));
+    this.broadcastPitch();
+    // Apply immediately if tracking
+    if (this.mode === 'track' && this.running) {
+      const cam = this.viewer.camera;
+      const range = Cesium.Cartesian3.magnitude(cam.position);
+      const center = Cesium.Cartesian3.fromDegrees(this.cx, this.cy);
+      cam.lookAt(center, new Cesium.HeadingPitchRange(cam.heading, this.userPitch, range));
+    }
+  }
+
+  /** Set pitch to an absolute value in radians */
+  setPitch(pitchRad: number) {
+    this.userPitch = Cesium.Math.clamp(
+      pitchRad,
+      Cesium.Math.toRadians(-90),
+      Cesium.Math.toRadians(-5),
+    );
+    this.broadcastPitch();
+    if (this.mode === 'track' && this.running) {
+      const cam = this.viewer.camera;
+      const range = Cesium.Cartesian3.magnitude(cam.position);
+      const center = Cesium.Cartesian3.fromDegrees(this.cx, this.cy);
+      cam.lookAt(center, new Cesium.HeadingPitchRange(cam.heading, this.userPitch, range));
+    }
+  }
+
+  /** Get current pitch in degrees (for UI display) */
+  getPitchDegrees(): number {
+    return Cesium.Math.toDegrees(this.userPitch);
   }
 
   /** Unlock camera for free movement */
@@ -123,27 +141,20 @@ export class CameraController {
 
   // ── Private ──
 
-  /**
-   * Start the tracking loop.
-   *
-   * On the FIRST frame we call lookAt which switches Cesium into
-   * constrained orbit mode. From then on, camera.position is in the
-   * lookAt local frame, and Cesium handles zoom/rotate natively.
-   * We only update the center each frame.
-   *
-   * To transition smoothly from flyToBoundingSphere (which ends in
-   * free camera mode), we capture the camera state BEFORE the first
-   * lookAt and replay it.
-   */
+  private broadcastPitch() {
+    useElevationStore.getState().setCameraPitch(Math.round(Cesium.Math.toDegrees(this.userPitch)));
+  }
+
   private beginTracking() {
     this.stop();
     this.mode = 'track';
     this.running = true;
 
-    // Capture camera state from the free-camera frame (post-fly)
+    // Capture heading and range from the current camera, but use persisted pitch
     const initHeading = this.viewer.camera.heading;
-    const initPitch = this.viewer.camera.pitch;
-    const initRange = this.viewer.camera.positionCartographic.height;
+    // If camera has a valid range, use it; otherwise fall back to userRange
+    const cameraRange = this.viewer.camera.positionCartographic?.height;
+    const initRange = cameraRange && cameraRange > 100 ? cameraRange : this.userRange;
     let firstFrame = true;
 
     const tick = () => {
@@ -174,16 +185,16 @@ export class CameraController {
       const center = Cesium.Cartesian3.fromDegrees(this.cx, this.cy);
 
       if (firstFrame) {
-        // First frame: transition from free camera to lookAt
-        // Use the captured heading/pitch/range from the fly endpoint
-        this.viewer.camera.lookAt(center, new Cesium.HeadingPitchRange(initHeading, initPitch, initRange));
+        this.viewer.camera.lookAt(center, new Cesium.HeadingPitchRange(initHeading, this.userPitch, initRange));
+        this.broadcastPitch();
         firstFrame = false;
       } else {
-        // Subsequent frames: read h/p/r from the lookAt local frame (user controls these)
+        // Read heading and range from user interaction (drag/scroll), but keep persisted pitch
         const range = Cesium.Cartesian3.magnitude(this.viewer.camera.position);
+        this.userRange = range; // persist zoom level too
         this.viewer.camera.lookAt(
           center,
-          new Cesium.HeadingPitchRange(this.viewer.camera.heading, this.viewer.camera.pitch, range),
+          new Cesium.HeadingPitchRange(this.viewer.camera.heading, this.userPitch, range),
         );
       }
 

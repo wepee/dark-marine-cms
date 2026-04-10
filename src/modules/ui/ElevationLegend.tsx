@@ -160,10 +160,6 @@ export function ElevationLegend({ viewer }: ElevationLegendProps) {
         )}
       </div>
 
-      {/* Pitch hint */}
-      <div className="mt-1 text-[8px] text-[var(--text-muted)] tracking-wider">
-        PgUp/PgDn: tilt
-      </div>
     </div>
   );
 }
